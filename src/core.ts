@@ -142,8 +142,51 @@ export function normaliseAudit(a: unknown, max: number): AuditResult {
   };
 }
 
-/** Model call budgets. A stalled call must fall back, never freeze the UI. */
-export const TIMEOUTS = { onDeviceChunkMs: 60_000, cloudAuditMs: 90_000 } as const;
+/**
+ * Model call budgets. A stalled call must fall back, never freeze the UI.
+ * Gemini Nano with a JSON-schema constraint is slow on CPU-only laptops (~90 s
+ * for a 1.5 KB prompt was measured), so on-device budgets are generous.
+ */
+export const TIMEOUTS = { onDeviceRedactMs: 120_000, onDeviceAuditChunkMs: 240_000, cloudAuditMs: 90_000 } as const;
+
+/** Lines whose free text can identify a person, organisation or site. */
+const FREE_TEXT_LINE = /\b(?:description|desc|location|contact|comments?|alias|remark|login-banner|org(?:anization)?)\b|"[^"]*[A-Za-z]{2,}\s[^"]*"/i;
+const BANNER_START = /^\s*banner\s+\S+\s*(\^C|\S)/i;
+const PLACEHOLDER = /<[A-Z][A-Z_]*_\d+>/g;
+/** True if anything word-like is left once placeholders are removed. */
+const hasWords = (s: string) => /[A-Za-z]{3,}/.test(s.replace(PLACEHOLDER, ''));
+
+/**
+ * The part of a (rule-sanitized) config that Gemini Nano actually needs to read:
+ * description / location / contact / comment / remark lines, quoted strings with
+ * words, and whole banner blocks. Everything else is syntax the rules already
+ * handled, so sending it would only make the on-device call slower.
+ * Lines left with no words once placeholders are removed are dropped.
+ */
+export function freeTextExcerpt(text: string): string {
+  const out: string[] = [];
+  let bannerEnd: string | null = null;
+  for (const line of text.split('\n')) {
+    if (bannerEnd !== null) {
+      out.push(line);
+      if (line.includes(bannerEnd)) bannerEnd = null;
+      continue;
+    }
+    const b = BANNER_START.exec(line);
+    if (b) {
+      const rest = line.slice(b.index + b[0].length);
+      if (!rest.includes(b[1])) {
+        bannerEnd = b[1]; // multi-line banner: read until the closing delimiter
+        out.push(line);
+      } else if (hasWords(rest)) out.push(line);
+      continue;
+    }
+    const m = FREE_TEXT_LINE.exec(line);
+    // A quoted string is itself the free text; for a keyword, look at what follows it.
+    if (m && hasWords(m[0].startsWith('"') ? m[0] : line.slice(m.index + m[0].length))) out.push(line);
+  }
+  return out.join('\n');
+}
 
 /** Reject if `p` hasn't settled within `ms`. (The underlying call is abandoned, not cancelled.) */
 export function withTimeout<T>(p: Promise<T>, ms: number, label: string): Promise<T> {

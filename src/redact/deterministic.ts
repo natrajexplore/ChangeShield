@@ -95,6 +95,8 @@ const SECRET_RULES: SecretRule[] = [
   { name: 'snmp-contact', re: /^(\s*snmp-server\s+contact\s+)(.+?)\s*$/gim, kind: 'PERSON' },
   { name: 'panos-snmp', re: /(\bsnmp-community-string\s+)(\S+)/gi, kind: 'SECRET' },
   { name: 'login-banner', re: /(\blogin-banner\s+)("[^"]*"|\S+)/gi, kind: 'BANNER' },
+  // "circuit ID 091BANG623410", "circuit: 045CHEN88812" — carrier IDs are too important to leave to Nano
+  { name: 'circuit-id', re: /(\bcircuit(?:[\s-]*id)?[\s:#-]*)((?=[A-Z0-9/-]*\d)[A-Z0-9][A-Z0-9/-]{5,})/gi, kind: 'CIRCUIT' },
   // generic "password <value>" at end of line (line password, ppp, etc.)
   { name: 'generic-password', re: /^(\s*(?:password|ppp\s+chap\s+password|ppp\s+pap\s+sent-username\s+\S+\s+password)(?:\s+\d)?\s+)(\S+)\s*$/gim, kind: 'SECRET' },
 ];

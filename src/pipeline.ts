@@ -13,7 +13,7 @@ import { deterministicRedact, leakGate, detectVendor, redactFreeText, replaceIde
 import { createAuditor, createLocalAuditor, createRedactor } from './ai/models';
 import { baselineAudit } from './audit/baseline';
 import type { AuditResult, PiiKind } from './ai/schemas';
-import { acceptCandidate, chunkLines, mergeFindings, normaliseAudit, safeJson, scoreFindings, TIMEOUTS, withTimeout, type AppSettings } from './core';
+import { acceptCandidate, chunkLines, freeTextExcerpt, mergeFindings, normaliseAudit, safeJson, scoreFindings, TIMEOUTS, withTimeout, type AppSettings } from './core';
 
 export { acceptCandidate, chunkLines, scoreFindings };
 
@@ -58,14 +58,20 @@ async function onDeviceRedact(
   chunkChars: number,
   emit: (e: StageEvent) => void,
 ): Promise<{ text: string; chunks: number }> {
+  // Only free-text lines go to Nano: rules already handled the rest, and a
+  // shorter prompt is what keeps the on-device call within budget.
+  const excerpt = freeTextExcerpt(text);
+  if (!excerpt.trim()) return { text, chunks: 0 };
   const redactor = createRedactor();
-  const chunks = chunkLines(text, chunkChars);
+  const chunks = chunkLines(excerpt, chunkChars);
+  const lineCount = excerpt.split('\n').length;
   let out = text;
   for (let i = 0; i < chunks.length; i++) {
-    emit({ stage: 1, status: 'running', source: 'on_device', message: `Gemini Nano scanning chunk ${i + 1}/${chunks.length}…` });
+    const part = chunks.length > 1 ? ` (part ${i + 1}/${chunks.length})` : '';
+    emit({ stage: 1, status: 'running', source: 'on_device', message: `Gemini Nano reading ${lineCount} free-text line(s) on-device${part}…` });
     const res = await withTimeout(
       redactor.generateContent(`Configuration excerpt:\n"""\n${chunks[i]}\n"""\nList remaining sensitive values as JSON.`),
-      TIMEOUTS.onDeviceChunkMs,
+      TIMEOUTS.onDeviceRedactMs,
       'Gemini Nano redaction',
     );
     if (res.response.inferenceSource && res.response.inferenceSource !== 'on_device') {
@@ -180,7 +186,7 @@ export async function runPipeline(
       const parts = chunkLines(sanitized, Math.min(settings.chunkChars, 9000));
       for (let i = 0; i < parts.length; i++) {
         emit({ stage: 3, status: 'running', source: 'on_device', message: `Gemini Nano auditing chunk ${i + 1}/${parts.length}…` });
-        const r = await auditPrompt(local, vendor, settings.policyPack, parts[i], TIMEOUTS.onDeviceChunkMs);
+        const r = await auditPrompt(local, vendor, settings.policyPack, parts[i], TIMEOUTS.onDeviceAuditChunkMs);
         const p = safeJson<AuditResult>(r.text);
         if (Array.isArray(p?.findings)) merged.findings.push(...p.findings);
         if (typeof p?.summary === 'string' && p.summary) merged.summary += (merged.summary ? ' ' : '') + p.summary;

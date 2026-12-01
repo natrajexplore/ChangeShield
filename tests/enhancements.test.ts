@@ -203,3 +203,52 @@ describe('merging baseline rule findings into AI reports', () => {
     expect(m).toEqual({ ...ai, added: 0 });
   });
 });
+
+describe('free-text excerpt sent to Gemini Nano', () => {
+  const sanitize = (cfg: string) => deterministicRedact(cfg, new TokenVault()).sanitized;
+
+  it('keeps only lines that can identify people, organisations or sites (IOS)', async () => {
+    const { freeTextExcerpt } = await import('../src/core');
+    const full = sanitize(ios);
+    const ex = freeTextExcerpt(full);
+    for (const s of ['Priya Raman', 'Koramangala', 'Airtel']) expect(ex, s).toContain(s);
+    expect(ex).not.toContain('091BANG623410'); // the circuit-ID rule already masked it
+    // Rules already masked the banner, location and contact: nothing left for Nano there.
+    for (const s of ['banner', 'snmp-server', 'interface ', 'crypto isakmp', 'line vty', 'access-list']) expect(ex, s).not.toContain(s);
+    expect(ex.length).toBeLessThan(full.length / 4);
+  });
+
+  it('includes a whole multi-line banner block when rules left it unmasked', async () => {
+    const { freeTextExcerpt } = await import('../src/core');
+    const ex = freeTextExcerpt('hostname <HOST_1>\nbanner motd ^C\nProperty of Acme Bank\nCall 555\n^C\ninterface Gi1\n');
+    expect(ex).toBe('banner motd ^C\nProperty of Acme Bank\nCall 555\n^C');
+  });
+
+  it('picks up quoted PAN-OS comments and banners, and skips placeholder-only lines', async () => {
+    const { freeTextExcerpt } = await import('../src/core');
+    const ex = freeTextExcerpt(sanitize(pan));
+    expect(ex).toContain('Tata Comm');
+    expect(ex).not.toContain('login-banner'); // already <BANNER_1>
+    expect(ex.split('\n')).toHaveLength(1);
+    expect(freeTextExcerpt('interface Gi1\n description <HOST_1>\n ip address <IP_PRIV_1> 255.255.255.0\n')).toBe('');
+  });
+
+  it('handles single-line banners and Junos/FortiOS free-text keywords', async () => {
+    const { freeTextExcerpt } = await import('../src/core');
+    const ex = freeTextExcerpt('banner login #Acme Corp staff only#\nhostname <HOST_1>\nset system location building "HQ North"\nset alias "Finance floor"\nset system ntp server 1');
+    expect(ex.split('\n')).toEqual(['banner login #Acme Corp staff only#', 'set system location building "HQ North"', 'set alias "Finance floor"']);
+  });
+});
+
+describe('circuit ID rule', () => {
+  it('masks carrier circuit IDs in both samples without touching ordinary words', () => {
+    for (const [cfg, id] of [[ios, '091BANG623410'], [pan, '045CHEN88812']] as const) {
+      const v = new TokenVault();
+      const s = deterministicRedact(cfg, v).sanitized;
+      expect(s).not.toContain(id);
+      expect(s).toMatch(/circuit(?: ID)? <CIRCUIT_\d+>/);
+    }
+    const s = deterministicRedact(' description circuit for branch office\n', new TokenVault()).sanitized;
+    expect(s).toContain('circuit for branch office');
+  });
+});
