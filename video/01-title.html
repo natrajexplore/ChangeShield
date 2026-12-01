@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>ChangeShield title card</title><link rel="stylesheet" href="slides.css">
+<style>
+  .row { display: grid; grid-template-columns: 1fr 1fr 1fr auto 1.15fr; gap: 28px; align-items: stretch; margin-top: auto; }
+  .row .arrow { font-size: 72px; }
+  .out { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .out h3 { color: #fff; }
+  .out p { color: #dbeafe; }
+  .tag { display: inline-block; font-size: 20px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); margin-bottom: 14px; }
+  .out .tag { color: #bfdbfe; }
+</style></head>
+<body>
+<div class="slide">
+  <div class="kicker">Codegeist 2026 · Forge + Rovo</div>
+  <h1 class="title" style="margin-top:28px"><span class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6l7-3z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg></span>ChangeShield</h1>
+  <p class="sub" style="margin-top:28px;max-width:1350px">A CAB-ready review of every firewall change, built from the context Atlassian already holds.</p>
+  <div class="row">
+    <div class="box"><span class="tag">Jira Service Mgmt</span><h3>Change ticket</h3><p>The real rules, as written in the request</p></div>
+    <div class="box"><span class="tag">Confluence</span><h3>Security policy</h3><p>Plain-language directives your team owns</p></div>
+    <div class="box"><span class="tag">Jira</span><h3>Past incidents</h3><p>History on the same hosts</p></div>
+    <div class="arrow">→</div>
+    <div class="box out"><span class="tag">Rovo agent · panel · MCP</span><h3>CAB review</h3><p>Risk score, policy clauses, findings with fixes, rollback plan</p></div>
+  </div>
+</div>
+</body>
+</html>

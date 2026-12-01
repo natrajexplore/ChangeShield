@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>ChangeShield architecture</title><link rel="stylesheet" href="slides.css">
+<style>
+  .stage { flex: 1; display: grid; grid-template-columns: 1.05fr auto 1fr auto 1fr auto 1.1fr; gap: 22px; align-items: center; margin-top: 56px; }
+  .col { display: flex; flex-direction: column; gap: 18px; }
+  .src .box { padding: 20px 26px; }
+  .src .box h3 { font-size: 28px; margin: 0; }
+  .src .box p { font-size: 21px; }
+  .core { border-color: var(--accent); background: var(--accent-soft); }
+  .core h3 { color: var(--accent); }
+  .surf .box { padding: 20px 26px; }
+  .surf .box h3 { font-size: 28px; margin: 0; }
+  .surf .box p { font-size: 21px; }
+  .forge { position: absolute; left: 96px; right: 96px; top: 250px; bottom: 250px; border: 3px dashed #93c5fd; border-radius: 30px; pointer-events: none; }
+  .forge span { position: absolute; top: -22px; left: 40px; background: var(--bg); padding: 0 14px; font-size: 26px; font-weight: 700; color: var(--accent); }
+  .facts { display: flex; gap: 22px; margin-top: 40px; }
+  .fact { flex: 1; display: flex; align-items: center; gap: 16px; font-size: 28px; font-weight: 600; background: var(--card); border: 2px solid var(--line); border-radius: 18px; padding: 22px 28px; }
+  .dot { width: 18px; height: 18px; border-radius: 50%; background: var(--ok); flex: none; }
+</style></head>
+<body>
+<div class="slide">
+  <div class="kicker">How it's built</div>
+  <h2 style="font-size:64px;font-weight:800;letter-spacing:-0.02em;margin-top:14px">One deterministic engine, three surfaces</h2>
+  <div class="forge"><span>Atlassian Forge app · runs asUser()</span></div>
+  <div class="stage">
+    <div class="col src">
+      <div class="box"><h3>Change ticket</h3><p>Jira REST</p></div>
+      <div class="box"><h3>Policy page</h3><p>Confluence CQL + v2 pages</p></div>
+      <div class="box"><h3>Past incidents</h3><p>JQL search</p></div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="box core"><h3>Rule parser</h3><p>PAN-OS · Cisco ASA/IOS · <code>RULE:</code> lines → zones, CIDRs, ports</p></div>
+    <div class="arrow">→</div>
+    <div class="box core"><h3>Risk engine</h3><p>Checks, policy directives, shadowing, weighted score, rollback plan</p></div>
+    <div class="arrow">→</div>
+    <div class="col surf">
+      <div class="box"><h3>Rovo agent</h3><p>CAB Reviewer, posts on confirm</p></div>
+      <div class="box"><h3>Issue panel</h3><p>UI Kit, one click</p></div>
+      <div class="box"><h3>Rovo MCP tools</h3><p>Any agent + SKILL.md</p></div>
+    </div>
+  </div>
+  <div class="facts">
+    <div class="fact"><span class="dot"></span>Runs as the user</div>
+    <div class="fact"><span class="dot"></span>No data leaves Atlassian</div>
+    <div class="fact"><span class="dot"></span>Same ticket, same score</div>
+    <div class="fact"><span class="dot"></span>17 unit tests</div>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>ChangeShield thumbnail</title><link rel="stylesheet" href="slides.css">
+<style>
+  /* Sized in vw so the same file renders the 1280×720 YouTube and 1500×1000 Devpost thumbnails. */
+  .wrap { display: grid; grid-template-columns: 1.05fr 1fr; gap: 4vw; align-items: center; height: 100%; padding: 6vw 5.5vw; }
+  h1 { font-size: 7.4vw; font-weight: 800; line-height: 1.02; letter-spacing: -0.03em; }
+  h1 em { font-style: normal; color: var(--crit); }
+  .brand { margin-top: 3vw; font-size: 3vw; font-weight: 700; display: flex; align-items: center; color: var(--ink); }
+  .card { background: var(--card); border: 0.25vw solid var(--line); border-radius: 2vw; padding: 2.6vw; box-shadow: 0 1.2vw 3vw rgba(17,24,39,0.12); }
+  .badge { display: inline-block; background: var(--crit); color: #fff; font-weight: 800; font-size: 2.2vw; letter-spacing: 0.08em; padding: 0.6vw 1.4vw; border-radius: 0.8vw; }
+  .score { font-size: 9vw; font-weight: 800; color: var(--crit); line-height: 1; margin-top: 1.4vw; letter-spacing: -0.03em; }
+  .score small { font-size: 3.4vw; color: var(--muted); font-weight: 600; }
+  .verdict { margin-top: 1.2vw; font-size: 2.3vw; font-weight: 700; background: var(--crit-soft); color: var(--crit); border-radius: 1vw; padding: 1vw 1.3vw; line-height: 1.25; }
+  .rule { margin-top: 1.4vw; font-size: 1.75vw; color: var(--muted); }
+  .rule code { color: var(--ink); background: #f3f4f6; padding: 0.15vw 0.5vw; border-radius: 0.4vw; }
+</style></head>
+<body>
+<div class="wrap">
+  <div>
+    <h1>Is this firewall change <em>safe?</em></h1>
+    <div class="brand"><span class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6l7-3z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg></span>ChangeShield</div>
+  </div>
+  <div class="card">
+    <span class="badge">CRITICAL</span>
+    <div class="score">100<small>/100</small></div>
+    <div class="verdict">Reject: violates network security policy</div>
+    <div class="rule">Telnet <code>tcp/23</code> from <code>any</code> · SSH from untrust</div>
+  </div>
+</div>
+</body>
+</html>
