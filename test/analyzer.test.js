@@ -149,6 +149,12 @@ test('rollback plan is vendor specific', () => {
   assert.match(r.rollback, /no access-list OUTSIDE_IN extended permit tcp/);
   assert.match(r.rollback, /commit/);
   assert.match(r.rollback, /write memory/);
+  // Each platform is one contiguous, pasteable block: PAN-OS commands never sit between Cisco ones.
+  const [pan, cisco] = r.rollback.split('\n\n');
+  assert.match(pan, /^# Palo Alto[\s\S]*save config[\s\S]*delete rulebase[\s\S]*commit/);
+  assert.doesNotMatch(pan, /access-list|write memory|copy running-config/);
+  assert.match(cisco, /^! Cisco[\s\S]*copy running-config[\s\S]*no access-list[\s\S]*write memory/);
+  assert.doesNotMatch(cisco, /rulebase|commit/);
 });
 
 test('scoring is deterministic', () => {

@@ -262,20 +262,36 @@ function scoreFindings(findings) {
   return { score, level, recommendation: hasPolicy ? 'Reject: violates network security policy (exception required)' : recommendation };
 }
 
+/**
+ * One contiguous block per platform, so each can be pasted into its own device:
+ * backup, the removals, then the save/commit step. Blocks are separated by a blank line.
+ */
 function rollbackPlan(rules) {
-  const steps = [];
-  const vendors = new Set(rules.map((r) => r.vendor));
-  if (vendors.has('paloalto')) steps.push('# Palo Alto: take a named config snapshot first\nsave config to pre-change-backup.xml');
-  if (vendors.has('cisco')) steps.push('! Cisco: back up the running config first\ncopy running-config flash:pre-change-backup.cfg');
-  for (const r of rules) {
-    if (r.vendor === 'paloalto') steps.push(`delete rulebase security rules "${r.name}"`);
-    else if (r.vendor === 'cisco') steps.push(`no ${r.raw.replace(/^\d+\s+/, '')}`);
-    else steps.push(`# Remove ${r.id} "${r.name}" (${r.fromZone || '?'} -> ${r.toZone || '?'}) from the firewall policy`);
+  const pan = rules.filter((r) => r.vendor === 'paloalto');
+  const cisco = rules.filter((r) => r.vendor === 'cisco');
+  const other = rules.filter((r) => r.vendor !== 'paloalto' && r.vendor !== 'cisco');
+  const blocks = [];
+  if (pan.length) {
+    blocks.push([
+      '# Palo Alto (PAN-OS configure mode): take a named config snapshot first',
+      'save config to pre-change-backup.xml',
+      ...pan.map((r) => `delete rulebase security rules "${r.name}"`),
+      'commit description "Rollback ChangeShield-reviewed change"',
+    ].join('\n'));
   }
-  if (vendors.has('paloalto')) steps.push('commit description "Rollback ChangeShield-reviewed change"');
-  if (vendors.has('cisco')) steps.push('write memory');
-  steps.push('# Verify: confirm hit counts are zero and the service owner confirms expected state');
-  return steps.join('\n');
+  if (cisco.length) {
+    blocks.push([
+      '! Cisco ASA/IOS: back up the running config first',
+      'copy running-config flash:pre-change-backup.cfg',
+      ...cisco.map((r) => `no ${r.raw.replace(/^\d+\s+/, '')}`),
+      'write memory',
+    ].join('\n'));
+  }
+  if (other.length) {
+    blocks.push(other.map((r) => `# Remove ${r.id} "${r.name}" (${r.fromZone || '?'} -> ${r.toZone || '?'}) from the firewall policy`).join('\n'));
+  }
+  blocks.push('# Verify: confirm hit counts are zero and the service owner confirms expected state');
+  return blocks.join('\n\n');
 }
 
 function sortFindings(findings) {
