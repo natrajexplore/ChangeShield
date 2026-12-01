@@ -55,9 +55,10 @@ modules:
       function: analyze-change-fn
       actionVerb: GET
       description: >
-        Reviews a Jira change request: parses its firewall/ACL rules, scores risk
-        against the Confluence network security policy, finds related incidents
-        and returns findings plus a rollback plan. Use when given an issue key.
+        Reviews a Jira change request: parses its firewall/ACL rules, scores
+        risk against the Confluence network security policy, finds related
+        incidents and returns findings plus a rollback plan. Use when given an
+        issue key.
       inputs:
         issueKey:
           title: Issue key
@@ -70,8 +71,8 @@ modules:
       actionVerb: GET
       description: >
         Scores raw firewall rules pasted by the user, no ticket needed. Accepts
-        PAN-OS "set rulebase security rules" commands, Cisco ASA/IOS ACL lines or
-        ChangeShield "RULE:" lines, one per line.
+        PAN-OS "set rulebase security rules" commands, Cisco ASA/IOS ACL lines
+        or ChangeShield "RULE:" lines, one per line.
       inputs:
         ruleText:
           title: Rule text
@@ -148,4 +149,4 @@ app:
     name: nodejs24.x
     memoryMB: 256
     architecture: arm64
-  id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000
+  id: ari:cloud:ecosystem::app/1bb95875-ff8e-4498-b7e8-4d51dd570a36
