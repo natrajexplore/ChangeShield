@@ -12,7 +12,7 @@ import { TokenVault, type TokenKind } from './redact/vault';
 import { deterministicRedact, leakGate, detectVendor, redactFreeText, replaceIdentifier, type LeakReport } from './redact/deterministic';
 import { createAuditor, createLocalAuditor, createRedactor } from './ai/models';
 import { baselineAudit } from './audit/baseline';
-import type { AuditResult, PiiKind } from './ai/schemas';
+import { LOCAL_AUDIT_MAX, type AuditResult, type PiiKind } from './ai/schemas';
 import { acceptCandidate, chunkLines, freeTextExcerpt, mergeFindings, normaliseAudit, safeJson, scoreFindings, TIMEOUTS, withTimeout, type AppSettings } from './core';
 
 export { acceptCandidate, chunkLines, scoreFindings };
@@ -192,8 +192,13 @@ export async function runPipeline(
         if (typeof p?.summary === 'string' && p.summary) merged.summary += (merged.summary ? ' ' : '') + p.summary;
       }
       const parsed = normaliseAudit(merged, settings.maxFindings);
-      if (parsed.findings.length || parsed.summary) {
-        audit = parsed;
+      if (parsed.findings.length) {
+        // Compact on-device output: name the source; the merge below fills in why/fix
+        // from matching rule findings where it can.
+        audit = {
+          summary: parsed.summary || `Gemini Nano audited the configuration on-device (compact mode, up to ${LOCAL_AUDIT_MAX} findings per part).`,
+          findings: parsed.findings,
+        };
         auditSource = 'on_device';
       } else reason = 'on-device model returned no parseable findings';
     } catch (e) {
@@ -211,7 +216,13 @@ export async function runPipeline(
   } else {
     const aiCount = audit.findings.length;
     const merged = mergeFindings(audit, baseline, settings.maxFindings);
-    audit = { summary: merged.summary, findings: merged.findings };
+    audit = {
+      summary: merged.summary,
+      // Any compact on-device finding the rules couldn't explain still gets a note.
+      findings: merged.findings.map((f) =>
+        f.why ? f : { ...f, why: 'Flagged by Gemini Nano on-device. Compact mode gives no explanation; check the evidence line.' },
+      ),
+    };
     rulesAdded = merged.added;
     const where = auditSource === 'in_cloud' ? 'cloud' : 'on-device';
     emit({

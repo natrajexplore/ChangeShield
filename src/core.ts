@@ -220,6 +220,8 @@ const SYNONYMS: Record<string, string> = {
 /** Distinguishing keywords of a finding title (lower-case, de-pluralised, synonyms folded). */
 export function keywords(text: string): Set<string> {
   const out = new Set<string>();
+  // Multi-word issue names count as one distinctive keyword.
+  if (/\bany[\s-]*(?:to|2)[\s-]*any\b/i.test(text)) out.add('any-to-any');
   for (const raw of text.toLowerCase().match(/[a-z0-9]+/g) ?? []) {
     // De-pluralise "communities"-style words, but not "access", "class", "status"…
     const w = SYNONYMS[raw] ?? (raw.length > 4 && !/(?:ss|us|is)$/.test(raw) ? raw.replace(/s$/, '') : raw);
@@ -251,12 +253,23 @@ export function coveredBy(rule: AuditFinding, ai: AuditFinding): boolean {
  * `origin: 'rules'`, then re-sorts by severity, caps and renumbers.
  */
 export function mergeFindings(ai: AuditResult, rules: AuditResult, max: number): AuditResult & { added: number } {
-  const extra = rules.findings
-    .filter((r) => !ai.findings.some((a) => coveredBy(r, a)))
-    .map((r) => ({ ...r, origin: 'rules' as const }));
+  // Compact (on-device) AI findings carry no why/fix: borrow them from the rule
+  // finding that reports the same issue.
+  const aiFindings = ai.findings.map((f) => ({ ...f }));
+  const extra: AuditFinding[] = [];
+  for (const r of rules.findings) {
+    const match = aiFindings.find((a) => coveredBy(r, a));
+    if (!match) {
+      extra.push({ ...r, origin: 'rules' });
+      continue;
+    }
+    if (!match.why) match.why = r.why;
+    if (!match.fix) match.fix = r.fix;
+    if (!match.reference && r.reference) match.reference = r.reference;
+  }
   const rank = (s: Severity) => SEVERITIES.indexOf(s);
   // Stable sort: within one severity, AI findings stay ahead of rule findings.
-  const all = [...ai.findings, ...extra].sort((x, y) => rank(x.severity) - rank(y.severity)).slice(0, max);
+  const all = [...aiFindings, ...extra].sort((x, y) => rank(x.severity) - rank(y.severity)).slice(0, max);
   const added = all.filter((f) => f.origin === 'rules').length;
   const note = `The local baseline rule engine added ${added} deterministic finding(s) the AI did not report.`;
   // Trim the AI text, never the note, so the reader always learns what was added.

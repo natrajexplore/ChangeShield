@@ -13,7 +13,7 @@
  */
 import { getGenerativeModel, InferenceMode, type GenerativeModel } from 'firebase/ai';
 import { requireAI } from '../firebase';
-import { AUDIT_SCHEMA, REDACTION_SCHEMA } from './schemas';
+import { AUDIT_SCHEMA, LOCAL_AUDIT_MAX, LOCAL_AUDIT_SCHEMA, REDACTION_SCHEMA } from './schemas';
 
 export const REDACTOR_SYSTEM = `You are a privacy filter for network device configurations.
 Placeholders like <SECRET_1>, <IP_PRIV_2>, <HOST_1> are ALREADY redacted — ignore them.
@@ -34,6 +34,12 @@ SNMP (v1/v2c communities, ACLs), logging/NTP/timestamps, control-plane protectio
 segmentation/ACL hygiene (any/any rules), crypto (IKEv1, DES/3DES, SHA1, weak DH groups), and wireless security.
 Rules: cite the exact config line(s) as evidence (with placeholders kept as-is), give a concrete CLI fix for the
 same vendor, order findings by severity, do not invent lines that are not present, keep each field concise.`;
+
+/** Short on-device task: few, compact findings, so Nano finishes in reasonable time on a CPU. */
+export const LOCAL_AUDITOR_SYSTEM = `You audit SANITIZED network device configurations. Values like <SECRET_1> or <IP_PUB_2> are placeholders — treat them as opaque.
+Report at most ${LOCAL_AUDIT_MAX} of the most serious security problems actually present: insecure management access (telnet, http), missing AAA,
+weak or default secrets (<WEAKSECRET_n>), weak crypto (DES, MD5, DH group 1/2/5), any-to-any rules, risky SNMP, missing logging.
+For each give a short title, a severity, a category and the exact config line as evidence. Do not invent lines. Be brief.`;
 
 const ON_DEVICE_IO = {
   expectedInputs: [{ type: 'text' as const, languages: ['en'] }],
@@ -68,9 +74,9 @@ export function createAuditor(cloudModel: string, mode: 'hybrid' | 'cloud' = 'hy
     onDeviceParams: {
       createOptions: {
         ...ON_DEVICE_IO,
-        initialPrompts: [{ role: 'system', content: [{ type: 'text', value: AUDITOR_SYSTEM }] }],
+        initialPrompts: [{ role: 'system', content: [{ type: 'text', value: LOCAL_AUDITOR_SYSTEM }] }],
       },
-      promptOptions: { responseConstraint: AUDIT_SCHEMA },
+      promptOptions: { responseConstraint: LOCAL_AUDIT_SCHEMA },
     },
   });
 }
@@ -81,9 +87,9 @@ export function createLocalAuditor(): GenerativeModel {
     onDeviceParams: {
       createOptions: {
         ...ON_DEVICE_IO,
-        initialPrompts: [{ role: 'system', content: [{ type: 'text', value: AUDITOR_SYSTEM }] }],
+        initialPrompts: [{ role: 'system', content: [{ type: 'text', value: LOCAL_AUDITOR_SYSTEM }] }],
       },
-      promptOptions: { responseConstraint: AUDIT_SCHEMA },
+      promptOptions: { responseConstraint: LOCAL_AUDIT_SCHEMA },
     },
   });
 }

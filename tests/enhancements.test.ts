@@ -136,6 +136,8 @@ describe('merging baseline rule findings into AI reports', () => {
       // Titles Gemini actually returned on the live site for the Cisco sample:
       ['Idle session timeout disabled (exec-timeout 0 0)', 'VTY Session Timeout Disabled'],
       ['Password encryption service disabled', 'Password Encryption Not Enabled'],
+      // Gemini Nano (air-gapped mode) on the PAN-OS sample:
+      ['Any-to-any allow security rule', 'Any-to-Any Rule for All Traffic'],
     ];
     for (const [r, a] of pairs) expect(coveredBy(rule(r), f(a)), `${r} ← ${a}`).toBe(true);
   });
@@ -250,5 +252,27 @@ describe('circuit ID rule', () => {
     }
     const s = deterministicRedact(' description circuit for branch office\n', new TokenVault()).sanitized;
     expect(s).toContain('circuit for branch office');
+  });
+});
+
+describe('compact on-device findings', () => {
+  it('borrow why/fix from the matching rule finding, keeping their own fields', async () => {
+    const { mergeFindings } = await import('../src/core');
+    const nano = { summary: '', findings: [{ id: 'CS-001', title: 'Telnet allowed on VTY', severity: 'high' as const, category: 'management-plane', evidence: 'transport input telnet', why: '', fix: '' }] };
+    const rules = {
+      summary: '',
+      findings: [{ id: '', title: 'Telnet allowed on VTY lines', severity: 'critical' as const, category: 'management-plane', evidence: 'x', why: 'Telnet is cleartext.', fix: 'transport input ssh', reference: 'CIS 1.1' }],
+    };
+    const m = mergeFindings(nano, rules, 10);
+    expect(m.added).toBe(0);
+    expect(m.findings).toHaveLength(1);
+    expect(m.findings[0]).toMatchObject({ title: 'Telnet allowed on VTY', severity: 'high', evidence: 'transport input telnet', why: 'Telnet is cleartext.', fix: 'transport input ssh', reference: 'CIS 1.1' });
+    expect(nano.findings[0].why).toBe(''); // input not mutated
+  });
+
+  it('the compact schema caps Nano at a handful of short findings', async () => {
+    const { LOCAL_AUDIT_SCHEMA, LOCAL_AUDIT_MAX } = await import('../src/ai/schemas');
+    expect(LOCAL_AUDIT_SCHEMA.properties.findings.maxItems).toBe(LOCAL_AUDIT_MAX);
+    expect(Object.keys(LOCAL_AUDIT_SCHEMA.properties.findings.items.properties)).toEqual(['title', 'severity', 'category', 'evidence']);
   });
 });

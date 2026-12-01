@@ -54,6 +54,34 @@ export const AUDIT_SCHEMA = {
   required: ['summary', 'findings'],
 } as const;
 
+/**
+ * Compact on-device audit contract. Gemini Nano on a CPU-only laptop needs
+ * minutes to fill AUDIT_SCHEMA (8 fields × many findings), so on-device it
+ * returns at most 5 short findings; the baseline rule engine supplies the
+ * rest, with full why/fix text, through mergeFindings().
+ */
+export const LOCAL_AUDIT_MAX = 5;
+export const LOCAL_AUDIT_SCHEMA = {
+  type: 'object',
+  properties: {
+    findings: {
+      type: 'array',
+      maxItems: LOCAL_AUDIT_MAX,
+      items: {
+        type: 'object',
+        properties: {
+          title: { type: 'string' },
+          severity: { type: 'string', enum: [...SEVERITIES] },
+          category: { type: 'string', enum: [...CATEGORIES] },
+          evidence: { type: 'string' },
+        },
+        required: ['title', 'severity', 'category', 'evidence'],
+      },
+    },
+  },
+  required: ['findings'],
+} as const;
+
 export interface AuditFinding {
   id: string;
   title: string;

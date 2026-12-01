@@ -11,7 +11,7 @@
 ![Vite](https://img.shields.io/badge/Vite-8-646cff?logo=vite&logoColor=white)
 ![Firebase AI Logic](https://img.shields.io/badge/Firebase-AI%20Logic-ffca28?logo=firebase&logoColor=black)
 ![Gemini Nano](https://img.shields.io/badge/Gemini%20Nano-on--device-8e75ff)
-![Tests](https://img.shields.io/badge/tests-29%20passing-22c55e)
+![Tests](https://img.shields.io/badge/tests-36%20passing-22c55e)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 
 [Why](#-why-changeshield) · [How it works](#-how-it-works) · [Features](#-features) · [Quick start](#-quick-start) · [Configuration](#%EF%B8%8F-configuration) · [Security](#-security--privacy-design) · [Troubleshooting](#-troubleshooting)
@@ -66,7 +66,7 @@ flowchart LR
 | 2 | Leak gate | Browser (JS) | — | Re-scans the sanitized text and **blocks** the cloud call if anything sensitive remains |
 | 3 | Deep audit | **Gemini cloud**, then Nano, then rules | `PREFER_IN_CLOUD` | Best model when available, and it still works offline or on a plane |
 | 3″ | Rule merge | Browser (JS) | — | The baseline rule engine always runs too; anything the AI missed is added, labelled **rule engine** |
-| 3′ | Air-gapped audit | Gemini Nano / rules | `ONLY_ON_DEVICE` | For classified or regulated sites: nothing leaves the machine |
+| 3′ | Air-gapped audit | Gemini Nano / rules | `ONLY_ON_DEVICE` | For classified or regulated sites: nothing leaves the machine. Nano returns up to 5 compact findings; the rule engine adds the rest and supplies why/fix text |
 | 4 | Re-hydration | Browser memory | — | The engineer sees real values. The cloud and the database never do |
 
 Every stage shows a live badge (`ON-DEVICE · Gemini Nano` / `CLOUD · Gemini` / `LOCAL · rules`) taken from `response.inferenceSource`, so you can see where each step ran.
@@ -75,18 +75,20 @@ Every stage shows a live badge (`ON-DEVICE · Gemini Nano` / `CLOUD · Gemini` /
 
 **Redaction**
 - **Vendors:** Cisco IOS / IOS-XE / NX-OS / ASA / Catalyst 9800 WLC, Palo Alto PAN-OS (set), Juniper Junos (set), Fortinet FortiOS. The vendor is auto-detected.
-- **Secret rules:** 24 keyword-anchored rules plus block, hash, contact and IP detectors, covering:
+- **Secret rules:** 26 keyword-anchored rules plus block, hash, contact and IP detectors, covering:
   - enable and username secrets
   - SNMP v1/v2c/v3
   - TACACS+/RADIUS keys
   - IKE PSKs
   - OSPF/BGP/HSRP/NTP auth and key chains
   - WLAN PSKs
+  - carrier circuit IDs (`circuit ID 091BANG623410`)
   - PEM and Cisco certificate blocks
   - crypt hashes, emails, phone numbers, and IPv4/IPv6 addresses
 - **Weak secrets are flagged without being disclosed.** `public`, `cisco123` and short passwords become `<WEAKSECRET_n>`. The auditor reports "default SNMP community" without ever seeing the value.
 - **Audit-relevant structure is preserved.** Netmasks, wildcards and `0.0.0.0` are kept, and IPs are tagged `IP_PRIV` / `IP_PUB`, so the audit can still reason about exposure.
 - **Tokens are consistent.** The same host becomes `<HOST_1>` everywhere, so cross-references still make sense to the model.
+- **Nano reads only free text.** Rules already removed the secrets, so Gemini Nano gets just the description, location, contact, comment and remark lines (about 250 characters for the Cisco sample instead of 1,300). On a CPU-only laptop that took redaction from ~90 s to ~20 s.
 - **Hallucination guard.** A value Nano suggests is masked only if it appears verbatim in the config and isn't a keyword or interface name.
 - **Free-text fallback.** Without Nano, descriptions, comments and ACL remarks are masked whole (`<FREETEXT_n>`).
 
@@ -144,7 +146,7 @@ The header chip shows **"Firebase: not configured · local demo mode"**. Load a 
 4. **Run:**
    ```bash
    npm install
-   npm test       # 29 unit tests, no Firebase needed
+   npm test       # 36 unit tests, no Firebase needed
    npm run dev    # http://localhost:5173
    ```
 5. Click **Prepare on-device model** (the first download takes a few minutes), load a sample, and click **Redact & audit**.
@@ -216,6 +218,7 @@ These always run locally on the sanitized text. With no AI audit they form the w
 
 **Known limitations**
 - Gemini Nano is Chrome Desktop only, and its context window is 9,216 tokens, so large configs are chunked.
+- Nano is slow without a GPU. Measured on a CPU-only laptop: hybrid audit ~20 s, air-gapped audit ~2 min. Each on-device call has a budget (redaction 120 s, audit 240 s per chunk); past it, the app falls back to rules instead of hanging.
 - Compressed IPv6 coverage is basic.
 - Contextual redaction (stage 1) is probabilistic, which is why stages 0, 1′ and 2 exist. Review the sanitized view before relying on it for regulated data.
 
