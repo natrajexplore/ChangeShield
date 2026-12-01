@@ -50,7 +50,11 @@ function App() {
   const [posted, setPosted] = useState(false);
 
   useEffect(() => {
-    invoke('getLastReview').then(setLast).catch(() => setLast(null));
+    // Only a real saved review counts: an unreviewed ticket can come back as an
+    // empty object, which used to render "Last posted review: on Invalid Date".
+    invoke('getLastReview')
+      .then((v) => setLast(v && v.level && v.reviewedAt && !Number.isNaN(Date.parse(v.reviewedAt)) ? v : null))
+      .catch(() => setLast(null));
   }, []);
 
   const run = async () => {
@@ -98,11 +102,11 @@ function App() {
         <Stack space="space.200">
           <SectionMessage
             appearance={review.level === 'Low' ? 'success' : review.level === 'Medium' ? 'warning' : 'error'}
-            title={`${review.level} risk · ${review.score}/100`}
+            title={`${review.level} risk Â· ${review.score}/100`}
           >
             <Text>{review.recommendation}</Text>
             <Text>
-              {review.rules.length} rule(s) parsed · {review.findings.length} finding(s) · Policy: {review.policySource}
+              {review.rules.length} rule(s) parsed Â· {review.findings.length} finding(s) Â· Policy: {review.policySource}
             </Text>
           </SectionMessage>
 
