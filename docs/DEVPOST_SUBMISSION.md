@@ -87,5 +87,5 @@ forge, rovo, rovo-mcp, jira-service-management, confluence, ui-kit, javascript, 
 ## Links
 - Demo video (YouTube, public, under 5 min): `<YOUTUBE URL>`
 - Installation link: `<INSTALLATION LINK>`
-- Source code: `https://github.com/natrajexplore/changeshield`
+- Source code: `https://github.com/natrajexplore/ChangeShield`
 - Testing instructions: `docs/JUDGE_TESTING.md` (paste into the testing field)
