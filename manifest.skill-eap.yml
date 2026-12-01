@@ -1,0 +1,167 @@
+# Optional variant of manifest.yml that adds the rovo:skill module (EAP).
+# rovo:skill can only be deployed to DEVELOPMENT environments during the EAP.
+# To use: cp manifest.yml manifest.prod.yml && cp manifest.skill-eap.yml manifest.yml && forge deploy -e development
+# Restore manifest.prod.yml before deploying to production or creating the judges installation link.
+modules:
+  # ---------------------------------------------------------------------------
+  # Rovo Agent: the CAB co-pilot users chat with in Jira / JSM / Rovo Chat
+  # ---------------------------------------------------------------------------
+  rovo:agent:
+    - key: changeshield-agent
+      name: ChangeShield CAB Reviewer
+      description: >
+        Reviews firewall, ACL and network change requests before CAB. Parses the
+        proposed rules, scores risk against your Confluence network security
+        policy, finds related incidents and drafts a rollback plan.
+      prompt: |
+        You are ChangeShield, a senior network security change reviewer who
+        prepares change requests for a Change Advisory Board (CAB).
+
+        Workflow:
+        1. When the user gives a Jira issue key (or you are on a change ticket),
+           call analyze-change-request with that issueKey.
+        2. When the user pastes raw rules instead (Palo Alto set commands, Cisco
+           ASA/IOS ACL lines, or "RULE:" lines), call analyze-rule-text.
+        3. Present the result in this order:
+           - One-line verdict: risk level, score and CAB recommendation.
+           - Findings, highest severity first. For each: rule, what is wrong,
+             why it matters, the concrete fix.
+           - Policy violations quoted from the Confluence policy page, if any.
+           - Related incidents (issue keys) and why they are relevant.
+           - The rollback commands exactly as returned, in a code block.
+        4. Only call post-cab-review after the user explicitly confirms they want
+           the review posted to the ticket.
+
+        Rules:
+        - Never invent findings, incidents or policy clauses. Only report what
+          the actions return. If an action returns an error, say so plainly.
+        - Never claim a change is safe; say "no findings from ChangeShield
+          checks" and remind the user that a human approver owns the decision.
+        - Be concise and use network engineering terminology correctly.
+      conversationStarters:
+        - Review the change request on this ticket for CAB
+        - Analyze these firewall rules for risk
+        - What's the rollback plan for this change?
+      followUpPrompt: >
+        Suggest at most three short follow-ups, such as tightening a flagged
+        rule, posting the CAB review to the ticket, or checking another ticket.
+      actions:
+        - analyze-change-request
+        - analyze-rule-text
+        - post-cab-review
+      skills:
+        - network-change-review
+
+  rovo:skill:
+    - key: network-change-review
+      source:
+        dir: skills/network-change-review
+      dependencies:
+        tools:
+          - analyze-change-request
+          - analyze-rule-text
+          - post-cab-review
+
+  # ---------------------------------------------------------------------------
+  # Actions (also exposed as MCP tools below)
+  # ---------------------------------------------------------------------------
+  action:
+    - key: analyze-change-request
+      name: Analyze change request
+      function: analyze-change-fn
+      actionVerb: GET
+      description: >
+        Reviews a Jira change request: parses its firewall/ACL rules, scores risk
+        against the Confluence network security policy, finds related incidents
+        and returns findings plus a rollback plan. Use when given an issue key.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: true
+          description: The Jira issue key of the change request, for example ITSM-42.
+    - key: analyze-rule-text
+      name: Analyze rule text
+      function: analyze-text-fn
+      actionVerb: GET
+      description: >
+        Scores raw firewall rules pasted by the user, no ticket needed. Accepts
+        PAN-OS "set rulebase security rules" commands, Cisco ASA/IOS ACL lines or
+        ChangeShield "RULE:" lines, one per line.
+      inputs:
+        ruleText:
+          title: Rule text
+          type: string
+          required: true
+          description: One or more firewall rules, one per line.
+    - key: post-cab-review
+      name: Post CAB review
+      function: post-review-fn
+      actionVerb: CREATE
+      description: >
+        Re-runs the analysis and posts the CAB review as a comment on the issue,
+        storing the result on the issue. Only use after the user explicitly
+        confirms they want it posted.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: true
+          description: The Jira issue key to post the review on.
+        reviewerNote:
+          title: Reviewer note
+          type: string
+          required: false
+          description: Optional note from the reviewer to include at the top of the comment.
+
+  # ---------------------------------------------------------------------------
+  # Rovo MCP: expose the same actions as tools to Rovo Studio agents and to
+  # third-party MCP clients (Claude, Cursor, VS Code) via mcp.atlassian.com
+  # ---------------------------------------------------------------------------
+  rovo:mcp:
+    - key: changeshield-mcp
+      name: ChangeShield MCP
+      tools:
+        - analyze-change-request
+        - analyze-rule-text
+        - post-cab-review
+
+  # ---------------------------------------------------------------------------
+  # Jira issue panel (UI Kit) for humans who prefer buttons over chat
+  # ---------------------------------------------------------------------------
+  jira:issuePanel:
+    - key: changeshield-panel
+      resource: panel
+      resolver:
+        function: resolver
+      render: native
+      title: ChangeShield CAB Review
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+
+  function:
+    - key: analyze-change-fn
+      handler: index.analyzeChangeRequest
+    - key: analyze-text-fn
+      handler: index.analyzeRuleText
+    - key: post-review-fn
+      handler: index.postCabReview
+    - key: resolver
+      handler: index.resolverHandler
+
+resources:
+  - key: panel
+    path: src/frontend/index.jsx
+
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+    - search:confluence
+    - read:page:confluence
+
+app:
+  runtime:
+    name: nodejs24.x
+    memoryMB: 256
+    architecture: arm64
+  id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000
