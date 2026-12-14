@@ -18,7 +18,7 @@ function adfToText(node) {
   return out.join('').replace(/\n{3,}/g, '\n\n').trim();
 }
 
-const ENTITIES = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'", '&nbsp;': ' ' };
+const ENTITIES = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'", '&nbsp;': ' ', '&ndash;': '\u2013', '&mdash;': '\u2014' };
 
 function storageToText(xhtml) {
   return String(xhtml || '')
@@ -26,7 +26,7 @@ function storageToText(xhtml) {
     .replace(/<br\s*\/?>/gi, '\n')
     .replace(/<\/(p|h[1-6]|li|tr|pre|div|blockquote)>/gi, '\n')
     .replace(/<[^>]+>/g, '')
-    .replace(/&(amp|lt|gt|quot|#39|nbsp);/g, (m) => ENTITIES[m])
+    .replace(/&(amp|lt|gt|quot|#39|nbsp|ndash|mdash);/g, (m) => ENTITIES[m])
     .replace(/\n{3,}/g, '\n\n')
     .trim();
 }

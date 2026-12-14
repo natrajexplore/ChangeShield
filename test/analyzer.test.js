@@ -108,6 +108,26 @@ test('policy directives drive violations, sensitive nets and prefix limits', () 
   assert.equal(v.policyClause, 'DENY-PORT tcp/3389 FROM untrust');
 });
 
+test('policy reasons split on the dashes Confluence autoformats "--" into', () => {
+  for (const sep of ['--', '\u2013', '\u2014']) {
+    const p = parsePolicy([
+      `DENY-PORT tcp/23 FROM any ${sep} Telnet is banned`,
+      `SENSITIVE-NET 10.60.0.0/16 PCI ${sep} Cardholder data -- owner sign-off`,
+      `UNTRUSTED-ZONES untrust,partner ${sep} Zones we do not control`,
+    ].join('\n'), 'x');
+    assert.deepEqual(p.denyPorts, [{ protocol: 'tcp', port: 23, fromZone: 'any', reason: 'Telnet is banned' }]);
+    assert.deepEqual(p.sensitiveNets, [{ cidr: '10.60.0.0/16', label: 'PCI', reason: 'Cardholder data -- owner sign-off' }]);
+    assert.deepEqual(p.untrustedZones, ['untrust', 'partner']);
+  }
+});
+
+test('policy reasons split when Confluence storage encodes the dash as an entity', () => {
+  for (const entity of ['&ndash;', '&mdash;']) {
+    const p = parsePolicy(storageToText(`<p>SENSITIVE-NET 10.60.0.0/16 PCI ${entity} Cardholder data</p>`), 'x');
+    assert.deepEqual(p.sensitiveNets, [{ cidr: '10.60.0.0/16', label: 'PCI', reason: 'Cardholder data' }]);
+  }
+});
+
 test('policy page without directives falls back to baseline', () => {
   const p = parsePolicy('Just prose, no directives', 'x');
   assert.match(p.source, /baseline/);

@@ -14,6 +14,7 @@
  *   UNTRUSTED-ZONES untrust,internet,outside,guest
  *
  * Anything after "--" is the human-readable reason quoted back in findings.
+ * Confluence autoformats a typed "--" into an en or em dash, so those work too.
  */
 
 const DEFAULT_POLICY = {
@@ -28,9 +29,11 @@ const DEFAULT_POLICY = {
   untrustedZones: ['untrust', 'internet', 'outside', 'wan', 'guest', 'external'],
 };
 
+const REASON_SEPARATOR = /--|[\u2013\u2014]/;
+
 function splitReason(line) {
-  const idx = line.indexOf('--');
-  return idx === -1 ? [line.trim(), ''] : [line.slice(0, idx).trim(), line.slice(idx + 2).trim()];
+  const m = REASON_SEPARATOR.exec(line);
+  return m ? [line.slice(0, m.index).trim(), line.slice(m.index + m[0].length).trim()] : [line.trim(), ''];
 }
 
 /** Parse policy directives from plain text. Returns a policy merged over the baseline. */

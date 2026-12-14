@@ -3,7 +3,7 @@
 ChangeShield reads your security policy from a Confluence page titled
 **Network Security Change Policy** (override with
 `forge variables set POLICY_PAGE_TITLE "<title>"`). Prose is ignored; only lines
-starting with these directives are applied. Text after `--` is the reason quoted
+starting with these directives are applied. Text after `--` (or the `–` dash Confluence turns it into) is the reason quoted
 back to the reviewer.
 
 | Directive | Example | Effect |

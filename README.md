@@ -3,7 +3,7 @@
 **A Rovo CAB reviewer and MCP toolkit that checks firewall and ACL change requests in Jira Service Management against your Confluence security policy, before they reach the Change Advisory Board.**
 
 [![CI](https://github.com/natrajexplore/ChangeShield/actions/workflows/ci.yml/badge.svg)](https://github.com/natrajexplore/ChangeShield/actions/workflows/ci.yml)
-![Tests](https://img.shields.io/badge/tests-17%20passing-22c55e)
+![Tests](https://img.shields.io/badge/tests-19%20passing-22c55e)
 ![Atlassian Forge](https://img.shields.io/badge/Atlassian-Forge-1d4ed8)
 ![Rovo](https://img.shields.io/badge/Rovo-agent%20%2B%20MCP-6d28d9)
 ![Node](https://img.shields.io/badge/runtime-nodejs24.x-339933)
@@ -127,7 +127,7 @@ Any critical finding lifts a Low or Medium result to at least High. Any **policy
 
 ## Writing your policy page
 
-Create a Confluence page titled **Network Security Change Policy** in any space (or set your own title with `forge variables set POLICY_PAGE_TITLE "…"`). Write prose for humans and add one directive per line; the text after `--` is quoted back in findings.
+Create a Confluence page titled **Network Security Change Policy** in any space (or set your own title with `forge variables set POLICY_PAGE_TITLE "…"`). Write prose for humans and add one directive per line; the text after `--` is quoted back in findings. Confluence may turn a typed `--` into a dash (`–`); that works too.
 
 | Directive | Example | Effect |
 |---|---|---|
@@ -159,7 +159,7 @@ forge site provision             # free Forge demo site, if you don't have one
 
 git clone https://github.com/natrajexplore/ChangeShield.git && cd ChangeShield
 npm install
-npm test                         # 17 unit tests, no Atlassian access needed
+npm test                         # 19 unit tests, no Atlassian access needed
 forge register                   # creates your app and writes its id into manifest.yml
 forge lint
 forge deploy -e production
@@ -234,7 +234,7 @@ The analyzer (`src/analyzer/`) is plain JavaScript with no Forge imports, so it'
 npm test     # node --test test/*.test.js
 ```
 
-17 unit tests cover every parser, every check, the policy directives, shadowing, scoring determinism, the per-platform rollback blocks and the full review flow with mocked Jira and Confluence APIs (including Confluence and incident-search failures). [GitHub Actions](https://github.com/natrajexplore/ChangeShield/actions/workflows/ci.yml) runs them on Node 22 for every push and pull request.
+19 unit tests cover every parser, every check, the policy directives, shadowing, scoring determinism, the per-platform rollback blocks and the full review flow with mocked Jira and Confluence APIs (including Confluence and incident-search failures). [GitHub Actions](https://github.com/natrajexplore/ChangeShield/actions/workflows/ci.yml) runs them on Node 22 for every push and pull request.
 
 ## Project layout
 
@@ -254,7 +254,7 @@ src/
   frontend/index.jsx         UI Kit issue panel
 skills/network-change-review/  Open-source SKILL.md + policy directive reference
 demo-data/                   Confluence policy page + demo tickets with expected results
-test/analyzer.test.js        17 unit tests
+test/analyzer.test.js        19 unit tests
 docs/                        Judge testing guide, Devpost text, video script, build plan
 video/                       Slides and thumbnails for the demo video (HTML sources + PNGs)
 .github/workflows/ci.yml     CI: npm ci + npm test on Node 22
