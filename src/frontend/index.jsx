@@ -102,11 +102,11 @@ function App() {
         <Stack space="space.200">
           <SectionMessage
             appearance={review.level === 'Low' ? 'success' : review.level === 'Medium' ? 'warning' : 'error'}
-            title={`${review.level} risk Â· ${review.score}/100`}
+            title={`${review.level} risk · ${review.score}/100`}
           >
             <Text>{review.recommendation}</Text>
             <Text>
-              {review.rules.length} rule(s) parsed Â· {review.findings.length} finding(s) Â· Policy: {review.policySource}
+              {review.rules.length} rule(s) parsed · {review.findings.length} finding(s) · Policy: {review.policySource}
             </Text>
           </SectionMessage>
 
