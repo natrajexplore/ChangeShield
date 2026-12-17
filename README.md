@@ -87,7 +87,7 @@ One engine powers all three, with identical results.
 | Action / MCP tool | Verb | Purpose |
 |---|---|---|
 | `analyze-change-request` | GET | Review a Jira change ticket by issue key |
-| `analyze-rule-text` | GET | Review pasted rules, no ticket needed |
+| `analyze-rule-text` | GET | Review pasted rules against the same policy page, no ticket needed |
 | `post-cab-review` | CREATE | Post the review as a ticket comment (Rovo asks for confirmation) |
 
 The repo also ships an open-source agent skill, [`skills/network-change-review/SKILL.md`](skills/network-change-review/SKILL.md), that teaches any agent when to call each tool, how to present severities and never to post without confirmation. `manifest.skill-eap.yml` bundles it as a `rovo:skill` for development environments while that module is in EAP.
@@ -101,7 +101,7 @@ The demo data in [`demo-data/`](demo-data) uses documentation and private IP ran
 | **Ticket A**: temporary vendor SSH from `any` + Telnet to a switch | Rovo agent | **Critical, 100/100**, "Reject: violates network security policy (exception required)". Quotes `DENY-PORT tcp/23 FROM any`, lists Ticket D as a related incident, flags no rollback plan and no expiry, shows the rollback plan |
 | **Ticket B**: partner API into the PCI network | Issue panel | **Medium, 20/100**, "Approve with conditions", one high finding: touches sensitive network PCI (policy clause quoted) |
 | **Ticket C**: CDN ranges to a web server, logging on | Issue panel | **Low, 0/100**, "Approve as a standard change", no findings |
-| **Paste-only rules** (`tickets.md`) | Engine / MCP | **High, 43/100**, wide port range with database ports, broad source, R3 shadowed by R2 |
+| **Paste-only rules** (`tickets.md`) | Rovo Studio agent | **High, 53/100**, wide port range with database ports, broad source, sensitive OT network, R3 shadowed by R2 |
 | **Policy edit**: delete `SENSITIVE-NET 10.60.0.0/16 PCI`, re-run Ticket B | Issue panel | Drops to **Low, 0/100**: the policy really lives in Confluence |
 | **Re-run** of the same ticket | Any | Identical findings and score |
 
@@ -159,7 +159,7 @@ forge site provision             # free Forge demo site, if you don't have one
 
 git clone https://github.com/natrajexplore/ChangeShield.git && cd ChangeShield
 npm install
-npm test                         # 19 unit tests, no Atlassian access needed
+npm test                         # 20 unit tests, no Atlassian access needed
 forge register                   # creates your app and writes its id into manifest.yml
 forge lint
 forge deploy -e production
@@ -234,7 +234,7 @@ The analyzer (`src/analyzer/`) is plain JavaScript with no Forge imports, so it'
 npm test     # node --test test/*.test.js
 ```
 
-19 unit tests cover every parser, every check, the policy directives, shadowing, scoring determinism, the per-platform rollback blocks and the full review flow with mocked Jira and Confluence APIs (including Confluence and incident-search failures). [GitHub Actions](https://github.com/natrajexplore/ChangeShield/actions/workflows/ci.yml) runs them on Node 22 for every push and pull request.
+20 unit tests cover every parser, every check, the policy directives, shadowing, scoring determinism, the per-platform rollback blocks and the full review flow with mocked Jira and Confluence APIs (including Confluence and incident-search failures). [GitHub Actions](https://github.com/natrajexplore/ChangeShield/actions/workflows/ci.yml) runs them on Node 22 for every push and pull request.
 
 ## Project layout
 
@@ -254,7 +254,7 @@ src/
   frontend/index.jsx         UI Kit issue panel
 skills/network-change-review/  Open-source SKILL.md + policy directive reference
 demo-data/                   Confluence policy page + demo tickets with expected results
-test/analyzer.test.js        19 unit tests
+test/analyzer.test.js        20 unit tests
 docs/                        Judge testing guide, Devpost text, video script, build plan
 video/                       Slides and thumbnails for the demo video (HTML sources + PNGs)
 .github/workflows/ci.yml     CI: npm ci + npm test on Node 22

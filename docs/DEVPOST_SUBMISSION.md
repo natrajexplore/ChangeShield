@@ -49,7 +49,7 @@ Three surfaces use the same engine: a **Rovo agent** (ChangeShield CAB Reviewer)
 - **Forge** app (Node.js 24 runtime) with `rovo:agent`, three `action` modules, `rovo:mcp`, `jira:issuePanel` (UI Kit) and an optional `rovo:skill` variant.
 - **Deterministic analyzer** in plain JavaScript: a multi-vendor rule parser that normalises rules to zones, CIDRs and port ranges; a CIDR engine for containment and overlap; a risk engine with weighted severities; and rule-shadowing detection. Rovo explains the result and never decides it, so the same ticket always gets the same score.
 - **Connected context:** Jira REST (issue, comments, issue properties, JQL enhanced search) and Confluence REST (CQL search, v2 pages), all called `asUser()` so ChangeShield only sees what the reviewer can see.
-- **19 unit tests** covering every parser, check, policy directive and the end-to-end review flow with mocked Atlassian APIs.
+- **20 unit tests** covering every parser, check, policy directive and the end-to-end review flow with mocked Atlassian APIs.
 
 ## Challenges we ran into
 - Normalising three very different rule syntaxes (PAN-OS lists in brackets, Cisco wildcard masks and named ports, App-ID with application-default) into one model without guessing.

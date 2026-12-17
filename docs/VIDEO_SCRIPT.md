@@ -31,7 +31,7 @@ Record the screen first and the voice-over afterwards, so waits can be cut.
 
 **Screen:** an external MCP client connected to ChangeShield, shown as a plain
 terminal with no logos. Paste the "Paste-only test" rules from
-`demo-data/tickets.md`. Result: High, 43/100.
+`demo-data/tickets.md`. Result: High, 53/100.
 
 **Voice-over:** "Engineers can check rules before a ticket even exists. ChangeShield
 exposes its tools through Rovo MCP, so my own AI assistant can call them. It finds
@@ -42,12 +42,15 @@ file that teaches any agent how to use it."
 ### Scene 7, option 2: Rovo Studio (works today)
 
 **Screen:** Rovo Studio → Network Change Assistant → **Test** chat. Paste the same
-rules. Result: High, 43/100.
+rules. Result: High, 53/100.
 
 **Voice-over:** "Engineers can check rules before a ticket even exists. ChangeShield's
 tools are reusable, so I built my own agent in Rovo Studio and gave it two of them.
 It finds database ports hidden in a wide range, and a deny rule that never fires
 because an earlier rule already allows the traffic."
+
+Optional extra line: "It even flags our sensitive plant network, straight from the
+same Confluence policy."
 
 **Don't say "MCP" in this version.** Studio lists these as connected-app tools, not
 as an MCP server. Submit for the **Best Agents** bonus prize, not the MCP one.

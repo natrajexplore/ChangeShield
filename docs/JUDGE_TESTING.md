@@ -37,7 +37,7 @@ Copy-paste sources are in the repository: `demo-data/policy-page.md` and
 4. Say *"Post the review to the ticket."* Rovo asks for confirmation; confirm.
    A formatted CAB comment appears on Ticket A.
 5. Ask *"Analyze these rules"* and paste the block from the "Paste-only test" in
-   `tickets.md`. Expect **High, score 43**, including a shadowed deny rule.
+   `tickets.md`. Expect **High, score 53**, including the sensitive OT network and a shadowed deny rule.
 
 ## 4. Test the issue panel (1 min)
 

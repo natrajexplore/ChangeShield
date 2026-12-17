@@ -9,20 +9,24 @@ const { parsePolicy, DEFAULT_POLICY } = require('./analyzer/policy');
 
 const VERSION = '1.0.0';
 
+/** The team's Confluence policy, or the built-in baseline if the page is missing or unreadable. */
+async function loadPolicy(deps) {
+  try {
+    const page = await deps.getPolicyPage();
+    if (page) return { policy: parsePolicy(page.text, `Confluence: ${page.title}`), policyPage: page };
+  } catch (e) {
+    // fall back to the baseline policy, reported via policySource
+  }
+  return { policy: DEFAULT_POLICY, policyPage: null };
+}
+
 /**
  * @param {object} deps { getIssue, getPolicyPage, findRelatedIncidents }
  */
 async function reviewIssue(issueKey, deps) {
   const ticket = await deps.getIssue(issueKey);
   const { rules, skipped } = parseRules(ticket.description);
-  let policy = DEFAULT_POLICY;
-  let policyPage = null;
-  try {
-    policyPage = await deps.getPolicyPage();
-    if (policyPage) policy = parsePolicy(policyPage.text, `Confluence: ${policyPage.title}`);
-  } catch (e) {
-    policyPage = null; // fall back to baseline policy, reported via policySource
-  }
+  const { policy, policyPage } = await loadPolicy(deps);
   const result = analyze(rules, { policy, ticket });
   let relatedIncidents = [];
   try {
@@ -42,9 +46,15 @@ async function reviewIssue(issueKey, deps) {
   };
 }
 
-function reviewText(ruleText) {
+function reviewText(ruleText, policy = DEFAULT_POLICY) {
   const { rules, skipped } = parseRules(ruleText);
-  return { version: VERSION, ...analyze(rules, {}), unparsedLines: skipped };
+  return { version: VERSION, ...analyze(rules, { policy }), unparsedLines: skipped };
+}
+
+/** Review rules pasted without a ticket, against the same policy page that ticket reviews use. */
+async function reviewPastedRules(ruleText, deps) {
+  const { policy } = await loadPolicy(deps);
+  return reviewText(ruleText, policy);
 }
 
 /** Compact shape for the LLM: everything it needs, nothing it might hallucinate around. */
@@ -125,4 +135,4 @@ function toProperty(review) {
   };
 }
 
-module.exports = { reviewIssue, reviewText, forAgent, toAdf, toProperty, VERSION };
+module.exports = { reviewIssue, reviewText, reviewPastedRules, forAgent, toAdf, toProperty, VERSION };

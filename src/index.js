@@ -5,7 +5,7 @@
  */
 import Resolver from '@forge/resolver';
 import * as atlassian from './atlassian';
-import { reviewIssue, reviewText, forAgent, toAdf, toProperty } from './review';
+import { reviewIssue, reviewPastedRules, forAgent, toAdf, toProperty } from './review';
 
 const ISSUE_KEY_RE = /^[A-Z][A-Z0-9_]+-\d+$/;
 
@@ -43,7 +43,7 @@ export async function analyzeRuleText(payload) {
     const text = payload && payload.ruleText ? String(payload.ruleText) : '';
     if (!text.trim()) return fail(new Error('ruleText is empty. Paste one firewall rule per line.'));
     if (text.length > 20000) return fail(new Error('ruleText is longer than 20,000 characters. Split it up.'));
-    return forAgent(reviewText(text));
+    return forAgent(await reviewPastedRules(text, deps));
   } catch (e) {
     console.error('analyzeRuleText failed', e);
     return fail(e);

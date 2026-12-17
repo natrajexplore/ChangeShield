@@ -84,6 +84,7 @@ RULE: name=wide action=allow src=10.0.0.0/8 dst=10.50.1.0/24 port=tcp/443 from=t
 RULE: name=narrow action=deny src=10.1.1.0/24 dst=10.50.1.10 port=tcp/443 from=trust to=dmz
 ```
 
-**Expected:** High, score 43. Wide port range and high-risk database/RDP ports
-inside it, a source broader than /20, logging missing, and the deny rule (R3)
-shadowed by the earlier allow (R2). Rollback plan included.
+**Expected:** High, score 53. Wide port range and high-risk database/RDP ports
+inside it, a source broader than /20, the sensitive OT network, logging missing,
+and the deny rule (R3) shadowed by the earlier allow (R2). Rollback plan included.
+Without the policy page, the built-in baseline gives High, score 43.

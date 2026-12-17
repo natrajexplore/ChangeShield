@@ -1,10 +1,12 @@
 const test = require('node:test');
+const fs = require('node:fs');
+const path = require('node:path');
 const assert = require('node:assert/strict');
 const { parseRules } = require('../src/analyzer/ruleParser');
 const { analyze, indicators } = require('../src/analyzer/riskEngine');
 const { parsePolicy } = require('../src/analyzer/policy');
 const { contains, overlaps, prefixOf } = require('../src/analyzer/cidr');
-const { reviewIssue, reviewText, forAgent, toAdf, toProperty } = require('../src/review');
+const { reviewIssue, reviewText, reviewPastedRules, forAgent, toAdf, toProperty } = require('../src/review');
 const { adfToText, storageToText } = require('../src/text');
 
 const checks = (r) => r.findings.map((f) => f.check);
@@ -242,4 +244,26 @@ test('review survives Confluence and incident lookup failures', async () => {
   });
   assert.match(review.policySource, /baseline/);
   assert.deepEqual(review.relatedIncidents, []);
+});
+
+test('pasted rules are checked against the Confluence policy page', async () => {
+  const text = [
+    'access-list 101 permit tcp 10.0.0.0 0.255.255.255 host 10.70.1.5 range 1000 5000',
+    'RULE: name=wide action=allow src=10.0.0.0/8 dst=10.50.1.0/24 port=tcp/443 from=trust to=dmz log=yes',
+    'RULE: name=narrow action=deny src=10.1.1.0/24 dst=10.50.1.10 port=tcp/443 from=trust to=dmz',
+  ].join('\n');
+  const review = await reviewPastedRules(text, {
+    getPolicyPage: async () => ({
+      title: 'Network Security Change Policy',
+      url: '/spaces/SEC/pages/1',
+      text: fs.readFileSync(path.join(__dirname, '../demo-data/policy-page.md'), 'utf8'),
+    }),
+  });
+  assert.match(review.policySource, /Confluence/);
+  assert.ok(review.findings.some((f) => f.policyClause === 'MIN-SOURCE-PREFIX 20'));
+  assert.ok(review.findings.some((f) => /OT/.test(f.title)), 'flags the sensitive OT network');
+
+  const fallback = await reviewPastedRules(text, { getPolicyPage: async () => { throw new Error('403'); } });
+  assert.match(fallback.policySource, /baseline/);
+  assert.deepEqual(fallback.findings, reviewText(text).findings);
 });
