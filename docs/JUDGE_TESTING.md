@@ -11,7 +11,7 @@ external accounts, keys or services are required.
 
 ## 1. Install (2 min)
 
-1. Open the installation link from the Devpost submission: `<INSTALLATION LINK>`
+1. Open the installation link from the Devpost submission (under "Additional info")
 2. Install into **Jira**, then use the same link again for **Confluence** on the
    same site (Confluence access is only needed to read the policy page).
 3. Accept the scopes: read/write Jira work, search Confluence, read Confluence pages.
@@ -55,7 +55,7 @@ review Ticket A.
 
 1. Atlassian Administration → Apps → Sites → *your site* → Connected apps →
    ChangeShield → turn on external MCP tools.
-2. Add remote MCP server `https://mcp.atlassian.com/forge/<APP_ID_UUID>`.
+2. Add remote MCP server `https://mcp.atlassian.com/forge/1bb95875-ff8e-4498-b7e8-4d51dd570a36`.
 3. Ask: *"Use ChangeShield to review <Ticket A key>."*
 
 ## What to look for

@@ -20,8 +20,8 @@ platform. That's the "insider knowledge turned into a solution" this category as
 infrastructure changes.)*
 
 ## Bonus prizes
-- **Best app with Atlassian MCP** (primary)
-- **Best Agents – Rovo/Assignable agents**
+- **Best app with Atlassian MCP** (selected; Devpost allows one)
+- Best Agents – Rovo/Assignable agents (not selected)
 
 ## Inspiration
 I've spent 10+ years as a network security engineer working on Palo Alto, Cisco ASA/ISE and
@@ -85,7 +85,8 @@ The `rovo:mcp` module (`changeshield-mcp`) exposes three tools: `analyze-change-
 forge, rovo, rovo-mcp, jira-service-management, confluence, ui-kit, javascript, node.js, mcp
 
 ## Links
-- Demo video (YouTube, public, under 5 min): `<YOUTUBE URL>`
-- Installation link: `<INSTALLATION LINK>`
+- Demo video (YouTube, public, under 5 min): `https://youtu.be/Sp8nG_QPbOY`
+- Project page: `https://devpost.com/software/changeshield`
+- Installation link: given to the judges in the Devpost form, not published here
 - Source code: `https://github.com/natrajexplore/ChangeShield`
 - Testing instructions: `docs/JUDGE_TESTING.md` (paste into the testing field)

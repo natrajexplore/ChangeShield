@@ -7,11 +7,14 @@
 ![Atlassian Forge](https://img.shields.io/badge/Atlassian-Forge-1d4ed8)
 ![Rovo](https://img.shields.io/badge/Rovo-agent%20%2B%20MCP-6d28d9)
 ![Node](https://img.shields.io/badge/runtime-nodejs24.x-339933)
+[![Demo video](https://img.shields.io/badge/demo-watch%20on%20YouTube-ff0000)](https://youtu.be/Sp8nG_QPbOY)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-Built for **Codegeist 2026** · Category: Apps for Specialized Industries · Bonus: Best Agents
+Built for **Codegeist 2026** · Category: Apps for Specialized Industries · Bonus: Best app with Atlassian MCP
 
-![ChangeShield: change ticket, Confluence policy and past incidents become a CAB review](video/01-title.png)
+**[▶ Watch the 3-minute demo](https://youtu.be/Sp8nG_QPbOY)** · [Devpost project](https://devpost.com/software/changeshield)
+
+[![Watch the ChangeShield demo video on YouTube](video/thumbnail-youtube-1280x720.png)](https://youtu.be/Sp8nG_QPbOY)
 
 ---
 
