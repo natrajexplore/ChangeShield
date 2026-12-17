@@ -3,13 +3,13 @@
 **A Rovo CAB reviewer and MCP toolkit that checks firewall and ACL change requests in Jira Service Management against your Confluence security policy, before they reach the Change Advisory Board.**
 
 [![CI](https://github.com/natrajexplore/ChangeShield/actions/workflows/ci.yml/badge.svg)](https://github.com/natrajexplore/ChangeShield/actions/workflows/ci.yml)
-![Tests](https://img.shields.io/badge/tests-19%20passing-22c55e)
+![Tests](https://img.shields.io/badge/tests-20%20passing-22c55e)
 ![Atlassian Forge](https://img.shields.io/badge/Atlassian-Forge-1d4ed8)
 ![Rovo](https://img.shields.io/badge/Rovo-agent%20%2B%20MCP-6d28d9)
 ![Node](https://img.shields.io/badge/runtime-nodejs24.x-339933)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-Built for **Codegeist 2026** · Category: Apps for Specialized Industries · Bonus: Best app with Atlassian MCP, Best Agents
+Built for **Codegeist 2026** · Category: Apps for Specialized Industries · Bonus: Best Agents
 
 ![ChangeShield: change ticket, Confluence policy and past incidents become a CAB review](video/01-title.png)
 
@@ -18,10 +18,14 @@ Built for **Codegeist 2026** · Category: Apps for Specialized Industries · Bon
 ## Contents
 
 - [Why ChangeShield](#why-changeshield)
+- [See it in action](#see-it-in-action)
 - [What it does](#what-it-does)
+- [Try the engine in 30 seconds](#try-the-engine-in-30-seconds)
 - [Three ways to use it](#three-ways-to-use-it)
 - [Demo results (verified on a live site)](#demo-results-verified-on-a-live-site)
+- [The 16 checks](#the-16-checks)
 - [How scoring works](#how-scoring-works)
+- [Supported rule formats](#supported-rule-formats)
 - [Writing your policy page](#writing-your-policy-page)
 - [Install it (judges and users)](#install-it-judges-and-users)
 - [Developer setup](#developer-setup)
@@ -29,6 +33,7 @@ Built for **Codegeist 2026** · Category: Apps for Specialized Industries · Bon
 - [Architecture](#architecture)
 - [Security and privacy](#security-and-privacy)
 - [Testing](#testing)
+- [Troubleshooting](#troubleshooting)
 - [Project layout](#project-layout)
 - [Recent updates](#recent-updates)
 - [Limitations and roadmap](#limitations-and-roadmap)
@@ -48,6 +53,32 @@ All the context already lives in Atlassian. ChangeShield connects it:
 | History | Past Jira incidents | Finds incidents that mention the same destination hosts |
 
 The result is a CAB-ready review in seconds. **The score comes from code, not a language model**, so the same ticket and policy always get the same answer. Rovo explains the result; it never invents it.
+
+## See it in action
+
+Screenshots from the live demo site, 17 December 2026.
+
+**1. Ask the agent on the ticket, then confirm before anything is posted**
+
+| The verdict, with reasons and fixes | Rovo asks before posting |
+|---|---|
+| <img src="docs/images/agent-verdict.png" width="400" alt="ChangeShield agent in Rovo Chat: Critical risk, score 100 out of 100, reject because it violates network security policy"> | <img src="docs/images/agent-confirm.png" width="400" alt="Rovo confirmation card for Post CAB review on SECOPS-166"> |
+
+**2. The CAB gets a structured comment on the ticket**
+
+<img src="docs/images/cab-comment.png" width="820" alt="CAB review comment in Jira listing critical, high and medium findings, each with a fix">
+
+**3. Change the policy in Confluence, and the result changes**
+
+The same ticket in the issue panel, before and after deleting the `SENSITIVE-NET 10.60.0.0/16 PCI` line from the policy page. No redeploy, no settings screen.
+
+| With the PCI line: Medium, 20/100 | Without it: Low, 0/100 |
+|---|---|
+| <img src="docs/images/panel-medium.png" width="400" alt="Issue panel: Medium risk, 20 out of 100, touches sensitive network PCI"> | <img src="docs/images/panel-low.png" width="400" alt="Issue panel: Low risk, 0 out of 100, approve as a standard change"> |
+
+**4. Reuse the same tools in your own Rovo Studio agent**
+
+<img src="docs/images/studio-agent-findings.png" width="400" alt="Custom Rovo Studio agent quoting the policy clause MIN-SOURCE-PREFIX 20 and flagging the sensitive OT network">
 
 ## What it does
 
@@ -74,9 +105,35 @@ write memory
 # Verify: confirm hit counts are zero and the service owner confirms expected state
 ```
 
+## Try the engine in 30 seconds
+
+The analyzer is plain JavaScript, so you can run it with Node.js alone: no Atlassian account, no `npm install`.
+
+```bash
+git clone https://github.com/natrajexplore/ChangeShield.git
+cd ChangeShield
+node -e "const {reviewText,forAgent}=require('./src/review'); console.log(forAgent(reviewText('RULE: name=rdp action=allow src=any dst=10.50.1.30 port=tcp/3389 from=untrust to=dmz log=yes')))"
+```
+
+It prints the same structured result the agent receives (shortened here):
+
+```js
+{
+  verdict: 'High risk (score 40/100): Return to requester for remediation before CAB',
+  findings: [
+    { severity: 'high', rule: 'R1 rdp', title: 'Any source allowed from untrusted or unknown zone', … },
+    { severity: 'high', rule: 'R1 rdp', title: 'RDP exposed', … },
+  ],
+  rollback: …,
+  policySource: 'ChangeShield baseline (no Confluence policy page found)'
+}
+```
+
+With no Confluence page to read, this uses the built-in baseline policy and says so in `policySource`.
+
 ## Three ways to use it
 
-One engine powers all three, with identical results.
+One engine and one policy page power all three, so the same rules get the same findings everywhere. Reviewing a ticket also adds the ticket-level checks (rollback plan, expiry) and the incident search.
 
 | Surface | Forge module | Who it's for |
 |---|---|---|
@@ -94,7 +151,7 @@ The repo also ships an open-source agent skill, [`skills/network-change-review/S
 
 ## Demo results (verified on a live site)
 
-The demo data in [`demo-data/`](demo-data) uses documentation and private IP ranges only. These results were checked on 2 December 2026 on a Forge demo site running the production deployment, through both the Rovo agent and the issue panel.
+The demo data in [`demo-data/`](demo-data) uses documentation and private IP ranges only. These results were checked on 17 December 2026 on a Forge demo site running the production deployment, through the Rovo agent, the issue panel and a custom Rovo Studio agent.
 
 | Test | Surface | Result |
 |---|---|---|
@@ -104,6 +161,29 @@ The demo data in [`demo-data/`](demo-data) uses documentation and private IP ran
 | **Paste-only rules** (`tickets.md`) | Rovo Studio agent | **High, 53/100**, wide port range with database ports, broad source, sensitive OT network, R3 shadowed by R2 |
 | **Policy edit**: delete `SENSITIVE-NET 10.60.0.0/16 PCI`, re-run Ticket B | Issue panel | Drops to **Low, 0/100**: the policy really lives in Confluence |
 | **Re-run** of the same ticket | Any | Identical findings and score |
+
+## The 16 checks
+
+| # | Check | Severity |
+|---|---|---|
+| 1 | Any source from an untrusted or unknown zone | High; Critical if the destination or service is also `any` |
+| 2 | Any source from an internal zone | Medium |
+| 3 | Any destination | High |
+| 4 | Any port or service | High |
+| 5 | Wide port range (more than 1,000 ports) | Medium |
+| 6 | Management, database or cleartext ports exposed (SSH, RDP, Telnet, FTP, SMB, SQL and others) | From an untrusted zone: High, or Critical for Telnet and FTP. Medium for broad internal sources, and for Telnet or FTP between internal zones |
+| 7 | Source network broader than the policy allows | Medium |
+| 8 | Reaches a sensitive network from your policy | High from an untrusted zone, otherwise Medium |
+| 9 | Breaks a `DENY-PORT` line in your policy | Critical, and the recommendation becomes Reject |
+| 10 | Logging is switched off, or missing when your policy requires it | Low |
+| 11 | Shadowed by an earlier rule with the opposite action | Medium |
+| 12 | Redundant: already covered by an earlier rule | Low |
+| 13 | Ticket has no rollback plan | Medium |
+| 14 | Temporary access with no expiry date | Medium |
+| 15 | Named objects that can't be expanded | Info |
+| 16 | No firewall rules found in the ticket | Info |
+
+Checks 1–10 and 15 look at each allow rule, 11–12 compare rules with each other, and 13, 14 and 16 apply only when reviewing a ticket.
 
 ## How scoring works
 
@@ -115,6 +195,7 @@ Each finding has a severity weight; the score is their sum, capped at 100.
 | High | 20 |
 | Medium | 10 |
 | Low | 3 |
+| Info | 0 |
 
 | Score | Level | Recommendation |
 |---|---|---|
@@ -123,7 +204,21 @@ Each finding has a severity weight; the score is their sum, capped at 100.
 | 15–34 | Medium | Approve with conditions |
 | 0–14 | Low | Approve as a standard change |
 
+**Worked example:** the paste-only rules in the demo table have five medium findings and one low finding: 5 × 10 + 3 = **53**, which is High.
+
 Any critical finding lifts a Low or Medium result to at least High. Any **policy violation** changes the recommendation to "Reject: violates network security policy (exception required)", whatever the score. ChangeShield never calls a change "safe": with no findings, it says so and reminds the user that a human approver owns the decision.
+
+## Supported rule formats
+
+Put one rule per line in the ticket description, or paste the lines into chat. Other text in the ticket is ignored.
+
+| Format | Example |
+|---|---|
+| Palo Alto PAN-OS | `set rulebase security rules "Vendor-SSH" from untrust to dmz source any destination 10.50.1.10 application ssh service application-default action allow` |
+| Cisco ASA / IOS | `access-list OUTSIDE_IN extended permit tcp any host 10.50.1.25 eq 23` |
+| Vendor-neutral | `RULE: name=finco-api action=allow src=198.51.100.0/24 dst=10.60.4.20 port=tcp/443 from=partner to=pci log=yes` |
+
+PAN-OS lists (`[ 203.0.113.0/24 198.51.100.64/26 ]`), Cisco wildcard masks and netmasks, port ranges and common port names are understood. `RULE:` lines accept comma-separated `src`, `dst` and `port` values, plus an optional `expiry=YYYY-MM-DD`. Lines that look like allow rules but can't be parsed are listed in the result for a manual check.
 
 ## Writing your policy page
 
@@ -196,6 +291,8 @@ Keep the app id line identical in both manifests after `forge register`.
 2. Add the remote MCP server `https://mcp.atlassian.com/forge/<appId>` to your client, where `<appId>` is the UUID after `ari:cloud:ecosystem::app/` in `manifest.yml`.
 3. Optionally add `skills/network-change-review/SKILL.md` to the client's skills.
 
+> **Status:** the tools work in Rovo Studio agents (see the demo results). The connection from an external client follows Atlassian's documented setup but hasn't been tested end to end yet.
+
 Known Preview limitation: `asUser()` calls from external clients need a consent entry under Connected apps, so open the app once in Jira first.
 
 ## Architecture
@@ -223,7 +320,7 @@ The analyzer (`src/analyzer/`) is plain JavaScript with no Forge imports, so it'
 
 - **Least privilege:** four scopes only: `read:jira-work`, `write:jira-work`, `search:confluence`, `read:page:confluence`.
 - **Runs as the user:** every Jira and Confluence call uses `asUser()`, so ChangeShield only sees what the reviewer can see.
-- **No data leaves Atlassian:** no egress permissions, no third-party LLM, no app database. The only data written is the CAB comment and a summary issue property, both on request.
+- **No data leaves Atlassian:** no egress permissions, no third-party LLM, no app database. If an admin enables external MCP tools, review results also go to the MCP client you connect. The only data written is the CAB comment and a summary issue property, both on request.
 - **Human in the loop:** `post-cab-review` is a `CREATE` action, so Rovo asks for confirmation and automation-triggered agents can't post on their own.
 - **Grounded agent:** the agent prompt and `SKILL.md` forbid inventing findings, incidents or policy clauses, or calling a change safe.
 - **No personal data stored.** See [PRIVACY.md](PRIVACY.md) and [TERMS.md](TERMS.md).
@@ -234,7 +331,17 @@ The analyzer (`src/analyzer/`) is plain JavaScript with no Forge imports, so it'
 npm test     # node --test test/*.test.js
 ```
 
-20 unit tests cover every parser, every check, the policy directives, shadowing, scoring determinism, the per-platform rollback blocks and the full review flow with mocked Jira and Confluence APIs (including Confluence and incident-search failures). [GitHub Actions](https://github.com/natrajexplore/ChangeShield/actions/workflows/ci.yml) runs them on Node 22 for every push and pull request.
+20 unit tests cover every parser, every check, the policy directives, pasted rules against the policy page, shadowing, scoring determinism, the per-platform rollback blocks and the full review flow with mocked Jira and Confluence APIs (including Confluence and incident-search failures). [GitHub Actions](https://github.com/natrajexplore/ChangeShield/actions/workflows/ci.yml) runs them on Node 22 for every push and pull request.
+
+## Troubleshooting
+
+| Symptom | Fix |
+|---|---|
+| Policy source says "baseline" | The page title must be exactly *Network Security Change Policy*, you need permission to view it, and the app must be installed in **Confluence** as well as Jira |
+| No related incidents | Create the incident first, then wait 2–3 minutes for Jira to index it |
+| Agent not listed in Rovo Chat | Refresh the page; agents can take a few minutes to appear after installing |
+| "No firewall rules found in the ticket" | Paste the rules as plain text, one complete rule per line |
+| `forge` commands fail on a new Node.js version | Use Node.js 22 or 24 |
 
 ## Project layout
 
@@ -255,7 +362,7 @@ src/
 skills/network-change-review/  Open-source SKILL.md + policy directive reference
 demo-data/                   Confluence policy page + demo tickets with expected results
 test/analyzer.test.js        20 unit tests
-docs/                        Judge testing guide, Devpost text, video script, build plan
+docs/                        Judge testing guide, Devpost text, video script, build plan, screenshots
 video/                       Slides and thumbnails for the demo video (HTML sources + PNGs)
 .github/workflows/ci.yml     CI: npm ci + npm test on Node 22
 PRIVACY.md · TERMS.md        Shown on the app's installation page
@@ -265,6 +372,8 @@ PRIVACY.md · TERMS.md        Shown on the app's installation page
 
 | Date | Change |
 |---|---|
+| 17 Dec 2026 | **Pasted rules now use your Confluence policy.** They were always checked against the built-in baseline, so sensitive networks and your own source limit were missed. Deployed and verified in Rovo Studio. |
+| 14 Dec 2026 | **Policy fix:** directives still work when Confluence turns `--` into a dash. Also fixed a garbled separator in the issue panel. |
 | 2 Dec 2026 | **Rollback plan: one pasteable block per platform.** PAN-OS and Cisco commands were interleaved in a single list; each platform now has its own backup → removals → save block. Verified in Rovo. |
 | 2 Dec 2026 | **Distribution enabled** (*Sharing with anyone*, Jira + Confluence) with a [privacy policy](PRIVACY.md) and [terms of service](TERMS.md). |
 | 1 Dec 2026 | **Issue panel fix:** tickets never reviewed showed "Last posted review: on Invalid Date"; the line now appears only for a real saved review. |
