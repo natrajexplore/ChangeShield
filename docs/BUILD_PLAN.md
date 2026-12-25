@@ -7,7 +7,7 @@ Target submission: **Sat Dec 19 IST** (3-day buffer).
 
 - [x] Age of majority, resident of India (not an excluded jurisdiction)
 - [x] Not an employee/agent of Atlassian or Devpost, and not a judge
-- [ ] Confirm Cognizant's moonlighting / IP-assignment policy allows a personal
+- [ ] Confirm employer moonlighting / IP-assignment policy allows a personal
       hackathon entry that you **solely own** (§4 "Submission ownership")
 - [ ] Build on personal time and equipment, with no client or employer configs, IPs or data
       (all demo data uses RFC 5737 and private ranges)
